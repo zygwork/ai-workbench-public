@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI WORKFLOW CONTROL</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root {
+    --bg: #030814;
+    --line: rgba(64, 210, 255, 0.22);
+    --cyan: #35e7ff;
+    --blue: #4f8cff;
+    --purple: #9b6cff;
+    --pink: #ff5cf5;
+    --green: #35f2a0;
+    --orange: #ffb454;
+    --red: #ff5c7a;
+    --text: #e8f8ff;
+    --muted: #89a8c7;
+    --real: #ffb64a;
+  }
+  html[data-theme="obsidian"] { --bg:#07090e; --line:rgba(229,199,143,.24); --cyan:#e5c78f; --blue:#8fb8d8; --purple:#b9a7e3; --pink:#e0a7d6; --green:#9adcc0; --orange:#ffc978; --red:#e08b98; --text:#eef2f8; --muted:#8b98ac; }
+  html[data-theme="neon"] { --bg:#050912; --line:rgba(56,189,248,.25); --cyan:#38e8ff; --blue:#4f8bff; --purple:#a78bfa; --pink:#f472b6; --green:#34f5a0; --orange:#ffbe55; --red:#ff5c7a; --text:#e8f5ff; --muted:#7089ad; }
+  html[data-theme="aurora"] { --bg:#0b0716; --line:rgba(192,132,252,.26); --cyan:#7ef9d6; --blue:#a78bfa; --purple:#e879f9; --pink:#f472b6; --green:#7ef9d6; --orange:#fcd34d; --red:#fb7185; --text:#f5f0ff; --muted:#a898c8; }
+  html[data-theme="terminal"] { --bg:#020a04; --line:rgba(61,255,122,.25); --cyan:#3dff7a; --blue:#22c55e; --purple:#86efac; --pink:#86efac; --green:#3dff7a; --orange:#facc15; --red:#ff5f6d; --text:#d8ffe4; --muted:#5f9b75; }
+  html[data-theme="holo"] { --bg:#040b1c; --line:rgba(125,211,252,.26); --cyan:#7dd3fc; --blue:#818cf8; --purple:#c4b5fd; --pink:#f0abfc; --green:#6ee7b7; --orange:#fcd34d; --red:#fda4af; --text:#eff8ff; --muted:#7fa6d4; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(circle at 50% 0%, rgba(31,105,190,.22), transparent 40%),
+                radial-gradient(circle at 12% 75%, rgba(125,65,255,.14), transparent 36%),
+                radial-gradient(circle at 88% 68%, rgba(53,231,255,.1), transparent 34%),
+                var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .app { position: relative; z-index: 1; width: min(1760px, 96vw); margin: 0 auto; padding: 14px 0 26px; }
+
+  /* ===== 顶部标题 ===== */
+  .hdr { position: relative; display: flex; align-items: center; justify-content: center; height: 56px; margin-bottom: 8px; }
+  .hdr-t { margin: 0; font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; letter-spacing: 5px; color: #f2fdff;
+    text-shadow: 0 0 14px rgba(53,231,255,.85), 0 0 42px rgba(80,140,255,.5); white-space: nowrap; }
+  .hdr-deco { position: absolute; top: 50%; width: min(28%, 380px); height: 42px; transform: translateY(-50%); pointer-events: none; }
+  .hdr-deco.left { left: 0; }
+  .hdr-deco.right { right: 0; transform: translateY(-50%) scaleX(-1); }
+  .hdr-deco path { fill: none; stroke: var(--cyan); stroke-width: 1.4; filter: drop-shadow(0 0 4px var(--cyan)); opacity: .75; }
+  .hdr-deco path.b { opacity: .4; stroke: var(--purple); }
+  .hdr-back { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); font-size: 11px; letter-spacing: 1px;
+    color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; z-index: 5; }
+  .hdr-back:hover { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(53,231,255,.25); }
+  .hdr-icons { position: absolute; right: 6px; top: 0; display: flex; gap: 12px; color: var(--muted); font-size: 14px; opacity: .6; }
+
+  /* ===== KPI 行 ===== */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 13px; }
+  .kpi { position: relative; display: flex; align-items: center; gap: 11px; padding: 11px 14px 15px;
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: linear-gradient(145deg, rgba(16,42,76,.72), rgba(5,13,28,.88));
+    box-shadow: inset 0 0 22px rgba(53,231,255,.05); }
+  .k-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 14px; color: var(--c); border: 1px solid var(--c); background: rgba(255,255,255,.03);
+    box-shadow: 0 0 14px -3px var(--c); }
+  .k-body { min-width: 0; flex: 1; }
+  .k-name { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .k-val { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+  .k-val b { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.05; text-shadow: 0 0 14px rgba(53,231,255,.45); }
+  .k-val em { font-style: normal; font-size: 11px; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .k-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.06); }
+  .k-bar i { display: block; height: 100%; background: var(--c); box-shadow: 0 0 10px var(--c); border-radius: 0 3px 3px 0; transition: width .5s; }
+
+  /* ===== 拓扑星图 ===== */
+  .topo { position: relative; height: 300px; margin-bottom: 12px; border: 1px solid rgba(64,210,255,.16); border-radius: 16px;
+    overflow: hidden;
+    background: radial-gradient(60% 85% at 50% 46%, rgba(28,86,160,.26), transparent 72%),
+                linear-gradient(180deg, rgba(4,12,24,.45), rgba(2,6,14,.82)); }
+  .topo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #topoEdges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #topoNodes { position: absolute; inset: 0; }
+  .node { position: absolute; transform: translate(-50%,-50%); display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 9px; border: 1px solid rgba(120,200,255,.3); white-space: nowrap;
+    background: linear-gradient(160deg, rgba(14,40,70,.92), rgba(4,12,24,.9)); color: #cfeaf8; font-size: 11.5px;
+    box-shadow: 0 0 14px rgba(56,190,255,.1); z-index: 2; transition: border-color .3s, box-shadow .3s; }
+  .node .ndot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--muted); }
+  .node.st-run { border-color: var(--c, var(--cyan)); color: #fff; box-shadow: 0 0 16px -4px var(--c, var(--cyan)); }
+  .node.st-run .ndot { background: var(--c, var(--cyan)); box-shadow: 0 0 8px var(--c, var(--cyan)); }
+  .node.hot::before, .node.hot::after { content: ""; position: absolute; left: 50%; top: 100%; width: 128%; height: 24px;
+    transform: translate(-50%,-50%); border-radius: 50%; border: 1px solid var(--c, var(--cyan)); opacity: .7;
+    animation: podium 2.2s ease-out infinite; pointer-events: none; }
+  .node.hot::after { animation-delay: 1.1s; }
+  @keyframes podium { 0% { transform: translate(-50%,-50%) scale(.55); opacity: .85; } 100% { transform: translate(-50%,-50%) scale(1.65); opacity: 0; } }
+  .node.center { padding: 7px 15px; font-size: 13px; font-weight: 800; border-color: var(--cyan); z-index: 3;
+    color: #fff; box-shadow: 0 0 24px -4px var(--cyan), inset 0 0 18px rgba(53,231,255,.16); }
+  .node.center .nring { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+    border-radius: 50%; border: 1px solid var(--cyan); opacity: 0; pointer-events: none; animation: ringPulse 2.6s ease-out infinite; }
+  .node.center .nring.r2 { animation-delay: 1.3s; }
+  @keyframes ringPulse { 0% { transform: scale(.5); opacity: .85; } 100% { transform: scale(1.55); opacity: 0; } }
+  .topo-title { position: absolute; left: 14px; top: 10px; font-size: 10.5px; letter-spacing: 2px; color: var(--muted);
+    display: flex; align-items: center; gap: 6px; z-index: 4; }
+  .topo-title::before { content: ""; width: 3px; height: 11px; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .topo-sum { position: absolute; right: 14px; top: 10px; font-size: 10.5px; letter-spacing: 1px; color: var(--muted); z-index: 4; }
+
+  /* ===== 任务流 ===== */
+  .sec-ttl { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #dff9ff; }
+  .sec-ttl::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .sec-ttl small { font-weight: 400; font-size: 10.5px; letter-spacing: 1px; color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .cards > *, .kpis > * { min-width: 0; }
+  .tcard { position: relative; padding: 10px 12px 9px 14px; border: 1px solid rgba(64,210,255,.18); border-radius: 11px;
+    background: linear-gradient(150deg, rgba(15,38,68,.78), rgba(4,11,23,.92));
+    box-shadow: inset 0 0 20px rgba(53,231,255,.03); transition: border-color .2s, box-shadow .25s; }
+  .tcard::before { content: ""; position: absolute; left: 4px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px;
+    background: var(--st, var(--muted)); box-shadow: 0 0 8px var(--st, transparent); }
+  .tcard.st-run { border-color: rgba(53,231,255,.45); box-shadow: inset 0 0 22px rgba(53,231,255,.07); }
+  .tcard.st-real { border-color: var(--real); box-shadow: 0 0 16px -5px var(--real), inset 0 0 22px rgba(255,182,74,.08); }
+  .tcard.st-done { border-color: rgba(53,242,160,.3); }
+  .tcard.st-error { border-color: rgba(255,92,122,.4); }
+  .t-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+  .t-ico { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 10px;
+    color: var(--st, var(--cyan)); border: 1px solid rgba(120,200,255,.3); background: rgba(53,231,255,.06); }
+  .t-pct { font-size: 12px; font-weight: 700; color: var(--st, var(--cyan)); font-variant-numeric: tabular-nums; }
+  .t-name { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: .3px; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-name small { font-weight: 400; font-size: 10.5px; color: var(--muted); margin-left: 5px; }
+  .t-lines { margin: 6px 0 7px; display: grid; gap: 2px; }
+  .t-line { font-size: 11px; color: #9fc4df; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-line i { width: 4px; height: 4px; border-radius: 50%; background: var(--st, var(--cyan)); opacity: .8; flex: none; }
+  .t-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .t-state { font-size: 11px; color: var(--st, var(--muted)); }
+  .t-state b { font-weight: 700; }
+  .t-btn { border: 1px solid rgba(79,140,255,.5); border-radius: 6px; padding: 2px 9px; font-size: 10.5px; text-decoration: none;
+    background: rgba(79,140,255,.2); color: #dceaff; }
+  .t-btn:hover { box-shadow: 0 0 10px rgba(79,140,255,.45); }
+
+  @media (max-width: 1280px) {
+    .cards { grid-template-columns: repeat(3, 1fr); }
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .topo { height: 240px; }
+    .hdr-deco { display: none; }
+    .node .ndot { display: none; }
+    .node { font-size: 10px; padding: 2px 6px; }
+  }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+
+  /* ===== 卡片动态（恢复工作台那套动效） ===== */
+  .tcard { overflow: hidden; padding-bottom: 8px; }
+  .c-beam { position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--st, var(--cyan)), transparent);
+    opacity: 0; }
+  .tcard.st-run .c-beam, .tcard.st-real .c-beam { opacity: .9; animation: beamScan 1.8s linear infinite; }
+  @keyframes beamScan { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .c-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .t-cat { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-ftag { font-size: 8.5px; letter-spacing: 1px; color: var(--st, var(--muted)); opacity: .85;
+    border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+  .c-ring { position: relative; width: 32px; height: 32px; flex: none; margin-left: auto; }
+  .c-ring svg { width: 32px; height: 32px; transform: rotate(-90deg); }
+  .c-ring .rbg { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 2.6; }
+  .c-ring .rfg { fill: none; stroke: var(--st, var(--cyan)); stroke-width: 2.6; stroke-linecap: round;
+    stroke-dasharray: 87.96; stroke-dashoffset: 87.96; transition: stroke-dashoffset .45s cubic-bezier(.2,.8,.2,1);
+    filter: drop-shadow(0 0 3px var(--st, var(--cyan))); }
+  .c-ring .rpct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8.5px; font-weight: 700;
+    color: var(--st, var(--cyan)); font-variant-numeric: tabular-nums; }
+  .c-name { font-size: 14.5px; font-weight: 800; color: #fff; letter-spacing: .3px; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-pipe { display: flex; align-items: center; margin: 6px 0 4px; }
+  .pstep { display: flex; align-items: center; flex: 1; min-width: 0; }
+  .pstep:last-child { flex: none; }
+  .pstep .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #12253a; border: 1px solid #35506b; position: relative; }
+  .pstep .ln { flex: 1; height: 1px; margin: 0 2px; background: linear-gradient(90deg, rgba(120,190,230,.35), rgba(120,190,230,.08)); }
+  .pstep.done .dot { background: var(--green); border-color: var(--green); box-shadow: 0 0 6px var(--green); }
+  .pstep.done .ln { background: var(--green); opacity: .55; }
+  .pstep.active .dot { background: var(--st, var(--cyan)); border-color: var(--st, var(--cyan)); box-shadow: 0 0 8px var(--st, var(--cyan)); }
+  .pstep.active .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--st, var(--cyan));
+    animation: pdPulse 1.3s ease-out infinite; }
+  @keyframes pdPulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+  .pstep.error .dot { background: var(--red); border-color: var(--red); box-shadow: 0 0 6px var(--red); }
+  .c-wave { height: 22px; margin: 2px 0 3px; opacity: .45; transition: opacity .3s; }
+  .c-wave svg { display: block; width: 100%; height: 22px; overflow: visible; }
+  .c-wave path { fill: none; stroke: var(--st, var(--cyan)); stroke-width: 1.4; opacity: .85; filter: drop-shadow(0 0 3px var(--st, var(--cyan))); }
+  .c-wave circle { fill: #fff; filter: drop-shadow(0 0 4px var(--st, var(--cyan))); }
+  .tcard.st-run .c-wave, .tcard.st-real .c-wave { opacity: 1; }
+  .c-log { display: flex; align-items: center; gap: 2px; font-size: 11px; color: #9fc4df; margin-bottom: 6px; }
+  .c-ltxt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .caret { display: inline-block; width: 5px; height: 11px; flex: none; background: var(--st, var(--cyan)); animation: caretBlink 1s steps(2) infinite; }
+  @keyframes caretBlink { 50% { opacity: 0; } }
+  .c-foot { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .f-st { color: var(--st, var(--muted)); font-weight: 700; white-space: nowrap; }
+  .f-run { color: var(--muted); font-size: 10px; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="app">
+  <header class="hdr">
+    <a class="hdr-back" href="/" title="返回任务工作台">◂ 工作台</a>
+    <svg class="hdr-deco left" viewBox="0 0 400 44" preserveAspectRatio="none">
+      <path d="M0 30 H210 L236 12 H330" /><path class="b" d="M30 37 H180 L204 24 H290" />
+    </svg>
+    <h1 class="hdr-t">AI WORKFLOW CONTROL</h1>
+    <svg class="hdr-deco right" viewBox="0 0 400 44" preserveAspectRatio="none">
+      <path d="M0 30 H210 L236 12 H330" /><path class="b" d="M30 37 H180 L204 24 H290" />
+    </svg>
+    <div class="hdr-icons"><span>⚙</span><span>▢</span><span>⤢</span></div>
+  </header>
+
+  <section class="kpis" id="kpiGrid"></section>
+
+  <section class="topo">
+    <div class="topo-title">WORKFLOW TOPOLOGY · 自动化任务拓扑</div>
+    <div class="topo-sum" id="topoSum">—</div>
+    <canvas id="topoFx"></canvas>
+    <svg id="topoEdges" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg>
+    <div id="topoNodes"></div>
+  </section>
+
+  <section>
+    <h2 class="sec-ttl">自动化任务流 <small id="streamSub"></small></h2>
+    <div class="cards" id="taskGrid"></div>
+  </section>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const SHORT = {
+    daily:"每日日报", cdp:"CDP", workbench:"工作台", comfyui:"ComfyUI", github:"GitHub",
+    listing:"TK 上架", imageset:"套图 v3", carousel:"图文发布", datacenter:"选品分析",
+    sync:"技能同步", notify:"通知", video:"OpenMotion"
+  };
+  const ORDER = ["daily","cdp","workbench","comfyui","github","listing","imageset","carousel","datacenter","sync","notify","video"];
+  const PALETTE = ["#b06cff","#35e7ff","#ff5cf5","#5df2c0","#ffd166","#7aa2ff","#35f2a0","#c084fc",
+                   "#ff9f6b","#6be0ff","#d17bff","#8ef0b0"];
+
+  let state = null, tasks = [], demoTick = 0, demoPhase = {}, topoBuilt = false;
+  const topoEls = {};
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+
+  function demoView(t, i){
+    const steps = t.steps || [];
+    const n = steps.length || 1;
+    const cycle = n * 4 + 7;
+    const rel = demoTick + (demoPhase[t.id] || 0);
+    const pos = rel % cycle;
+    const si = Math.floor(pos / 4), sub = pos % 4;
+    const completed = si >= n;
+    const p = completed ? 100 : Math.min(99, Math.round(si / n * 100) + sub);
+    const stepIdx = completed ? n - 1 : si;
+    const label = completed ? "全部步骤完成 · 结果已就绪" : (steps[si] ? steps[si].label : "执行中");
+    const log = completed ? "✓ " + t.name + " · 本轮流程已完成，交付就绪"
+      : "▸ " + label + " · 正在执行自动化处理";
+    const stepStates = steps.map((s, i) => completed ? "done" : i < si ? "done" : i === si ? "active" : "standby");
+    return { cls: completed ? "done" : "run", demo: true, p, stepIdx, log, label, stepStates };
+  }
+  function realView(t){
+    const st = t.status || "idle";
+    const steps = t.steps || [];
+    let stepIdx = steps.findIndex(s => s && s.status === "active");
+    if (stepIdx < 0) stepIdx = Math.min(Math.max(0, steps.length - 1), Math.floor((t.progress || 0) / 100 * Math.max(1, steps.length)));
+    const logs = t.logs || [];
+    const log = logs.length ? logs[logs.length - 1] : (t.task || t.desc || "待命");
+    const stepStates = steps.map(s => {
+      const x = s && s.status;
+      return x === "done" ? "done" : (x === "active" || x === "running") ? "active" : x === "error" ? "error" : "standby";
+    });
+    return { cls: st === "running" ? "run" : st, demo: false, p: Math.max(0, Math.min(100, Number(t.progress) || 0)), stepIdx, log, label: steps[stepIdx] ? steps[stepIdx].label : "", stepStates };
+  }
+  function viewOf(t, i){
+    const isReal = (t.status === "running" || t.status === "done" || t.status === "error") &&
+                   (t.started_at > 0 || t.system_state === "在线");
+    return isReal ? realView(t) : demoView(t, i);
+  }
+
+  /* ---------- KPI ---------- */
+  function renderKpis(vs){
+    const total = tasks.length || 12;
+    const running = vs.filter(v => v.cls === "run").length;
+    const doneToday = tasks.filter(t => t.finished_at && t.finished_at > Date.now() / 1000 - 86400 && t.status === "done").length;
+    const svc = ["cdp","workbench","comfyui"].filter(k => state && state.tasks[k] && state.tasks[k].system_state === "在线").length;
+    const runs = tasks.reduce((a, t) => a + (Number(t.run_count) || 0), 0);
+    const kpis = [
+      { label:"自动化任务", value: total,     foot:"12 条工作流",   percent:100,                        color:"var(--green)",  ico:"▤" },
+      { label:"运行中",     value: running,   foot:"实时 / 演示",   percent: Math.round(running / total * 100), color:"var(--cyan)", ico:"◉" },
+      { label:"今日完成",   value: doneToday, foot:"近 24 小时",    percent: Math.round(doneToday / total * 100), color:"var(--purple)", ico:"▣" },
+      { label:"系统在线",   value: svc + "/3", foot:"常驻服务",     percent: Math.round(svc / 3 * 100),   color:"var(--orange)", ico:"☰" },
+      { label:"累计运行",   value: runs,      foot:"run_count 合计", percent: Math.min(100, runs * 12),  color:"var(--red)",   ico:"◷" }
+    ];
+    $("kpiGrid").innerHTML = kpis.map(k => `
+      <div class="kpi" style="--c:${k.color}">
+        <div class="k-ico">${k.ico}</div>
+        <div class="k-body">
+          <div class="k-name">${k.label}</div>
+          <div class="k-val"><b>${k.value}</b><em>${k.foot}</em></div>
+        </div>
+        <div class="k-bar"><i style="width:${k.percent}%"></i></div>
+      </div>`).join("");
+  }
+
+  /* ---------- 拓扑星图 ---------- */
+  function buildTopo(){
+    const box = $("topoNodes"), svg = $("topoEdges");
+    let html = `<div class="node center" style="left:50%;top:50%"><i class="nring"></i><i class="nring r2"></i>
+      <span class="ndot" id="centerDot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></span>
+      <span id="centerTxt">运行中 · 0</span></div>`;
+    const JIT = [[-10,4],[16,8],[-20,2],[8,-8],[-12,12],[14,-8],[6,8],[-16,-4],[18,6],[-8,-10],[14,4],[-6,12]];
+    const pts = tasks.map((t, i) => {
+      const a = (-90 + i * 30) * Math.PI / 180;
+      const j = JIT[i % JIT.length];
+      return { x: 500 + 400 * Math.cos(a) + j[0], y: 150 + 112 * Math.sin(a) + j[1], col: PALETTE[i % PALETTE.length], t };
+    });
+    pts.forEach((p) => {
+      html += `<div class="node sat" id="nd_${p.t.id}" style="left:${(p.x / 10).toFixed(1)}%;top:${(p.y / 3).toFixed(1)}%;--c:${p.col}">
+        <span class="ndot"></span><span>${esc(SHORT[p.t.id] || p.t.name)}</span></div>`;
+    });
+    box.innerHTML = html;
+
+    const cx = 500, cy = 150;
+    let sh = `<defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+    /* 中心 → 卫星：每条链路 3 颗流星（不同速度/相位），更立体 */
+    pts.forEach((p, i) => {
+      const mx = (cx + p.x) / 2, my = (cy + p.y) / 2 - 16;
+      const d = `M${cx} ${cy} Q${mx.toFixed(1)} ${my.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      sh += `<path d="${d}" fill="none" stroke="${p.col}" stroke-width="1.2" opacity=".55" filter="url(#glow)"/>`;
+      const base = 2.4 + i * 0.31;
+      sh += `<circle r="2.3" fill="${p.col}" filter="url(#glow)"><animateMotion dur="${base.toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+      sh += `<circle r="1.5" fill="#fff" opacity=".85" filter="url(#glow)"><animateMotion dur="${(base + 1.3).toFixed(2)}s" begin="-${(0.7 + i * 0.23).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+      sh += `<circle r="1.2" fill="${p.col}" opacity=".7" filter="url(#glow)"><animateMotion dur="${(base + 2.2).toFixed(2)}s" begin="-${(1.6 + i * 0.37).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+    });
+    /* 相邻节点环向链路 + 2 颗流星 */
+    pts.forEach((p, i) => {
+      if (i % 2) return;
+      const q = pts[(i + 1) % pts.length];
+      const mx = (p.x + q.x) / 2 + (i % 4 ? 16 : -16), my = (p.y + q.y) / 2 - 12;
+      const d = `M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+      sh += `<path d="${d}" fill="none" stroke="${p.col}" stroke-width="1" opacity=".3" filter="url(#glow)"/>`;
+      sh += `<circle r="1.6" fill="${p.col}" filter="url(#glow)"><animateMotion dur="${(2.8 + i * 0.2).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+      sh += `<circle r="1.2" fill="#fff" opacity=".8" filter="url(#glow)"><animateMotion dur="${(3.6 + i * 0.17).toFixed(2)}s" begin="-1.1s" repeatCount="indefinite" path="${d}"/></circle>`;
+    });
+    /* 额外斜向流星道（增强纵深） */
+    const lanes = [[40,40,960,260],[60,230,420,40],[460,270,940,60],[80,160,900,130]];
+    lanes.forEach(([x1, y1, x2, y2], k) => {
+      const col = PALETTE[(k * 3 + 1) % PALETTE.length];
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - (k % 2 ? 36 : -24);
+      const d = `M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`;
+      sh += `<path d="${d}" fill="none" stroke="${col}" stroke-width=".8" opacity=".18" filter="url(#glow)"/>`;
+      for (let j = 0; j < 2; j++){
+        sh += `<circle r="${j ? 1.2 : 1.8}" fill="${col}" opacity="${j ? .75 : 1}" filter="url(#glow)"><animateMotion dur="${(4.2 + k * 0.7 + j * 1.2).toFixed(2)}s" begin="-${(k * 0.9 + j * 1.7).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+      }
+    });
+    svg.innerHTML = sh;
+    topoBuilt = true;
+  }
+  function updateTopo(vs){
+    if (!topoBuilt) return;
+    let running = 0, hotIdx = -1, hotP = -1;
+    vs.forEach((v, i) => { if (v.cls === "run" && v.p > hotP){ hotP = v.p; hotIdx = i; } });
+    tasks.forEach((t, i) => {
+      const el = $("nd_" + t.id); if (!el) return;
+      const v = vs[i];
+      el.classList.toggle("st-run", v.cls === "run");
+      el.classList.toggle("hot", i === hotIdx);
+      el.style.color = v.cls === "run" ? "#fff" : v.cls === "done" ? "var(--green)" : v.cls === "error" ? "var(--red)" : "";
+      if (v.cls === "run") running++;
+    });
+    $("centerTxt").textContent = "运行中 · " + running;
+    $("topoSum").textContent = "12 NODES · " + tasks.length + " LINKS";
+  }
+
+  /* ---------- 任务流（沿用工作台卡片动效） ---------- */
+  const FX = {
+    daily:{tag:"DATA FLOW",dur:"3.2s",path:"M0 16 C 20 16, 30 4, 50 4 S 80 24, 100 24 S 130 8, 150 8 S 185 20, 220 16"},
+    cdp:{tag:"PORT SIGNAL",dur:"2.6s",path:"M0 14 L40 14 C 45 14, 48 4, 55 4 S 65 24, 72 24 S 82 14, 90 14 L140 14 C 145 14, 148 4, 155 4 S 165 24, 172 24 S 182 14, 220 14"},
+    workbench:{tag:"3 MODULES",dur:"3.6s",path:"M0 20 L30 20 L40 8 L85 8 L95 14 L135 14 L145 4 L190 4 L200 20 L220 20"},
+    comfyui:{tag:"DIFFUSION",dur:"2.8s",path:"M0 14 C 15 4, 25 24, 40 14 S 65 4, 80 14 S 105 24, 120 14 S 145 4, 160 14 S 185 24, 200 14 S 215 8, 220 14"},
+    github:{tag:"DUAL SYNC",dur:"3.4s",path:"M0 6 C 40 6, 60 22, 110 22 S 180 6, 220 6"},
+    listing:{tag:"CONVEYOR",dur:"3.8s",path:"M0 22 L45 22 L55 16 L100 16 L110 10 L155 10 L165 4 L220 4"},
+    imageset:{tag:"6 TONES",dur:"3.0s",path:"M0 14 C 15 6, 25 6, 37 14 S 60 22, 74 14 S 98 6, 112 14 S 136 22, 150 14 S 174 6, 188 14 S 208 22, 220 14"},
+    carousel:{tag:"4 FRAMES",dur:"3.6s",path:"M0 20 Q 27 2 55 20 T 110 20 T 165 20 T 220 20"},
+    datacenter:{tag:"17 MARKETS",dur:"3.4s",path:"M0 14 C 30 14, 35 8, 55 8 S 85 20, 110 20 S 145 6, 170 6 S 200 14, 220 14"},
+    sync:{tag:"4-STEP LOOP",dur:"3.0s",path:"M0 14 C 30 14, 40 2, 70 2 C 100 2, 110 26, 145 26 C 175 26, 190 14, 220 14"},
+    notify:{tag:"PUSH PING",dur:"2.7s",path:"M0 14 L70 14 C 85 14, 90 4, 110 4 C 130 4, 135 24, 150 24 L220 14"},
+    video:{tag:"FRAME ROLL",dur:"3.1s",path:"M0 18 C 20 18, 25 8, 40 8 S 60 18, 80 18 S 100 8, 120 8 S 140 18, 160 18 S 180 8, 200 8 L220 8"}
+  };
+  let cardEls = {}, cardsBuilt = false;
+
+  function buildCards(){
+    const grid = $("taskGrid");
+    grid.innerHTML = "";
+    cardEls = {};
+    tasks.forEach(t => {
+      const fx = FX[t.id] || { tag:"ACTIVE", dur:"3.2s", path:"M0 14 C 40 14, 60 4, 110 4 S 180 24, 220 14" };
+      const el = document.createElement("article");
+      el.className = "tcard st-idle";
+      el.dataset.id = t.id;
+      el.innerHTML = `
+        <i class="c-beam"></i>
+        <div class="c-head">
+          <span class="t-ico"></span>
+          <span class="t-cat"></span>
+          <span class="t-ftag">${esc(fx.tag)}</span>
+          <span class="c-ring"><svg viewBox="0 0 34 34"><circle class="rbg" cx="17" cy="17" r="14"/><circle class="rfg" cx="17" cy="17" r="14"/></svg><b class="rpct">0%</b></span>
+        </div>
+        <div class="c-name"></div>
+        <div class="c-pipe"></div>
+        <div class="c-wave"><svg viewBox="0 0 220 28" preserveAspectRatio="none">
+          <path d="${fx.path}"/><circle r="2.2"><animateMotion dur="${fx.dur}" repeatCount="indefinite" path="${fx.path}"/></circle>
+        </svg></div>
+        <div class="c-log"><span class="c-ltxt"></span><i class="caret"></i></div>
+        <div class="c-foot"><span class="f-st"></span><span class="f-run"></span><a class="t-btn" href="/" title="在工作台查看">工作台 →</a></div>`;
+      grid.appendChild(el);
+      cardEls[t.id] = {
+        root: el, ico: el.querySelector(".t-ico"), cat: el.querySelector(".t-cat"),
+        pct: el.querySelector(".rpct"), ring: el.querySelector(".rfg"), name: el.querySelector(".c-name"),
+        pipe: el.querySelector(".c-pipe"), wave: el.querySelector(".c-wave svg"),
+        log: el.querySelector(".c-ltxt"), st: el.querySelector(".f-st"), run: el.querySelector(".f-run"),
+        sig: ""
+      };
+    });
+    cardsBuilt = true;
+  }
+
+  function updateCard(t, v){
+    const c = cardEls[t.id]; if (!c) return;
+    const realRun = v.cls === "run" && !v.demo;
+    c.root.className = "tcard " + (realRun ? "st-real" : v.cls === "run" ? "st-run" : v.cls === "done" ? "st-done" : v.cls === "error" ? "st-error" : "st-idle");
+    const stColor = v.cls === "run" ? (v.demo ? "var(--cyan)" : "var(--real)")
+      : v.cls === "done" ? "var(--green)" : v.cls === "error" ? "var(--red)" : "var(--muted)";
+    c.root.style.setProperty("--st", stColor);
+    c.ico.textContent = t.icon || "▣";
+    c.cat.textContent = t.cat || "自动化";
+    c.name.textContent = t.name;
+    const p = Math.max(0, Math.min(100, Math.round(v.p)));
+    c.pct.textContent = p + "%";
+    c.ring.style.strokeDashoffset = (87.96 * (1 - p / 100)).toFixed(1);
+    const steps = t.steps || [];
+    const stSig = steps.map(s => s.label || s).join("|") + "#" + (v.stepStates || []).join(",");
+    if (c.sig !== stSig){
+      c.sig = stSig;
+      c.pipe.innerHTML = steps.map((s, i) => {
+        const lbl = (s && s.label) || s || "";
+        const st = (v.stepStates && v.stepStates[i]) || "standby";
+        return `<span class="pstep ${st}" title="${esc(lbl)}"><i class="dot"></i>${i < steps.length - 1 ? '<i class="ln"></i>' : ""}</span>`;
+      }).join("");
+    }
+    try { v.cls === "run" ? c.wave.unpauseAnimations() : c.wave.pauseAnimations(); } catch(e){}
+    c.log.textContent = v.log;
+    const statusLabel = v.cls === "run" ? (v.demo ? "运行中 · 演示" : "运行中 · 实时")
+      : v.cls === "done" ? "已完成" : v.cls === "error" ? "异常" : "待命";
+    c.st.textContent = statusLabel;
+    c.run.textContent = "RUN " + (Number(t.run_count) || 0);
+  }
+
+  /* ---------- 状态轮询 ---------- */
+const DEMO_TASKS=[{"id": "daily", "name": "每日数据中心日报", "cat": "定时 · 09:00", "icon": "◈", "desc": "全球+17国抓取 → 图报 → 微信 → 看板 → 可做款清单", "info": {"定时": "09:00", "周期": "每日"}, "steps": [{"label": "抓取", "status": "standby", "detail": ""}, {"label": "17国分析", "status": "standby", "detail": ""}, {"label": "图报", "status": "standby", "detail": ""}, {"label": "微信推送", "status": "standby", "detail": ""}, {"label": "看板", "status": "standby", "detail": ""}, {"label": "可做款", "status": "standby", "detail": ""}]}, {"id": "cdp", "name": "CDP 浏览器", "cat": "常驻服务", "icon": "◉", "desc": "TK-CDP-Chrome · 后台自动化底座", "info": {"端口": "A", "模式": "常驻"}, "steps": [{"label": "启动", "status": "standby", "detail": ""}, {"label": "端口A", "status": "standby", "detail": ""}, {"label": "会话保活", "status": "standby", "detail": ""}, {"label": "页面注入", "status": "standby", "detail": ""}]}, {"id": "workbench", "name": "技能独立工作台", "cat": "常驻服务", "icon": "▤", "desc": "127.0.0.1:B · 三技能独立页", "info": {"端口": "B", "技能": "3"}, "steps": [{"label": "加载三技能", "status": "standby", "detail": ""}, {"label": "绑定B", "status": "standby", "detail": ""}, {"label": "页面就绪", "status": "standby", "detail": ""}, {"label": "保活", "status": "standby", "detail": ""}]}, {"id": "comfyui", "name": "ComfyUI 生图引擎", "cat": "常驻服务", "icon": "✦", "desc": "AI 生图 / 套图底稿", "info": {"端口": "C", "用途": "AI生图"}, "steps": [{"label": "加载模型", "status": "standby", "detail": ""}, {"label": "端口C", "status": "standby", "detail": ""}, {"label": "队列监听", "status": "standby", "detail": ""}, {"label": "生图就绪", "status": "standby", "detail": ""}]}, {"id": "github", "name": "GitHub 自动备份", "cat": "定时备份", "icon": "⇅", "desc": "tk-automation / workbuddy-skills", "info": {"仓库": "2", "方式": "私有"}, "steps": [{"label": "副本同步", "status": "standby", "detail": ""}, {"label": "备份包", "status": "standby", "detail": ""}, {"label": "提交两仓", "status": "standby", "detail": ""}, {"label": "推送", "status": "standby", "detail": ""}, {"label": "日志", "status": "standby", "detail": ""}]}, {"id": "listing", "name": "TK 全托管上架", "cat": "业务流水线", "icon": "▲", "desc": "1688 → 草稿 · 单色/多色 · 只存草稿", "info": {"模式": "只存草稿", "地区": "双地区"}, "steps": [{"label": "1688抓图", "status": "standby", "detail": ""}, {"label": "属性映射", "status": "standby", "detail": ""}, {"label": "材质双填", "status": "standby", "detail": ""}, {"label": "SKU批量", "status": "standby", "detail": ""}, {"label": "描述生成", "status": "standby", "detail": ""}, {"label": "存草稿", "status": "standby", "detail": ""}]}, {"id": "imageset", "name": "套图制作 v3", "cat": "业务流水线", "icon": "◫", "desc": "抓图 → detect → AI → 233校准 → 验收 → 打包", "info": {"张数": "8", "校准": "233暖白"}, "steps": [{"label": "抓图", "status": "standby", "detail": ""}, {"label": "Detect", "status": "standby", "detail": ""}, {"label": "AI生图", "status": "standby", "detail": ""}, {"label": "233校准", "status": "standby", "detail": ""}, {"label": "逐张验收", "status": "standby", "detail": ""}, {"label": "打包交付", "status": "standby", "detail": ""}]}, {"id": "carousel", "name": "TK 图文自动发布", "cat": "业务流水线", "icon": "❖", "desc": "25风格 → 4图 → 大字 → 多国本地化 → 填稿", "info": {"风格": "10+", "默认": "不发布"}, "steps": [{"label": "风格随机", "status": "standby", "detail": ""}, {"label": "抓小红书", "status": "standby", "detail": ""}, {"label": "英文文案", "status": "standby", "detail": ""}, {"label": "4图生成", "status": "standby", "detail": ""}, {"label": "多国填稿", "status": "standby", "detail": ""}]}, {"id": "datacenter", "name": "数据中心选品分析", "cat": "业务流水线", "icon": "◎", "desc": "全量翻页 → 17国分析 → 看板 → 可做款清单", "info": {"国家": "17", "输出": "清单"}, "steps": [{"label": "全量翻页", "status": "standby", "detail": ""}, {"label": "17国分析", "status": "standby", "detail": ""}, {"label": "看板", "status": "standby", "detail": ""}, {"label": "可做款清单", "status": "standby", "detail": ""}]}, {"id": "sync", "name": "技能同步四步", "cat": "维护流水线", "icon": "⟳", "desc": "三处副本 → 备份包 → 推两仓 → 日志", "info": {"副本": "3", "同步": "自动"}, "steps": [{"label": "三处副本", "status": "standby", "detail": ""}, {"label": "备份包", "status": "standby", "detail": ""}, {"label": "推两仓", "status": "standby", "detail": ""}, {"label": "日志", "status": "standby", "detail": ""}]}, {"id": "notify", "name": "微信通知通道", "cat": "基础设施", "icon": "✉", "desc": "script.py · 任务完成推送", "info": {"脚本": "script.py", "通道": "微信"}, "steps": [{"label": "任务完成", "status": "standby", "detail": ""}, {"label": "汇总消息", "status": "standby", "detail": ""}, {"label": "推送", "status": "standby", "detail": ""}, {"label": "回执", "status": "standby", "detail": ""}]}, {"id": "video", "name": "OpenMotion 视频", "cat": "创作流水线", "icon": "▶", "desc": "视频生成 / 剪辑 / 模板复刻", "info": {"引擎": "OpenMotion", "类型": "视频"}, "steps": [{"label": "分镜", "status": "standby", "detail": ""}, {"label": "素材生成", "status": "standby", "detail": ""}, {"label": "动效合成", "status": "standby", "detail": ""}, {"label": "导出", "status": "standby", "detail": ""}]}];
+  function demoState(){
+    const tasks = {};
+    DEMO_TASKS.forEach(t => {
+      tasks[t.id] = Object.assign({status:"idle", progress:0, task:"", logs:[], metrics:{}, result:null,
+        started_at:0, finished_at:0, last_run:0, run_count:0, system_state:""}, JSON.parse(JSON.stringify(t)));
+    });
+    return { tasks, seq:1, hv:0 };
+  }
+  async function poll(){
+    try{
+      let d = null;
+      try{
+        const r = await fetch("/api/state", { cache: "no-store" });
+        if (r.ok) d = await r.json();
+      }catch(e){}
+      if (d && d.hv){
+        if (window._hv === undefined) window._hv = d.hv;
+        else if (window._hv !== d.hv){ location.reload(); return; }
+      }
+      if (!d || !d.tasks || !Object.keys(d.tasks).length) d = demoState();
+      if (d && d.tasks && Object.keys(d.tasks).length){
+        state = d;
+        const idx = id => { const i = ORDER.indexOf(id); return i < 0 ? 99 : i; };
+        tasks = Object.values(d.tasks).sort((a, b) => idx(a.id) - idx(b.id));
+        tasks.forEach((t, i) => { if (demoPhase[t.id] === undefined) demoPhase[t.id] = i * 3; });
+        if (!topoBuilt) buildTopo();
+        if (!cardsBuilt) buildCards();
+        tick();
+      }
+    }catch(e){}
+    setTimeout(poll, 800);
+  }
+  function tick(){
+    if (!tasks.length) return;
+    if (!cardsBuilt) buildCards();
+    const vs = tasks.map((t, i) => viewOf(t, i));
+    renderKpis(vs);
+    updateTopo(vs);
+    tasks.forEach((t, i) => updateCard(t, vs[i]));
+    $("streamSub").textContent = "共 " + tasks.length + " 条 · 与动态工作台实时联动";
+  }
+
+  /* ---------- 背景粒子 ---------- */
+  function initStars(){
+    const cv = $("stars"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, pts = [], fres = [], lastF = 0;
+    function resize(){
+      W = cv.width = window.innerWidth; H = cv.height = window.innerHeight;
+      const n = Math.min(120, Math.max(34, Math.floor(W * H / 16000)));
+      pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22, r: Math.random() * 1.5 + .4, tw: Math.random() * 6.28 }));
+    }
+    function draw(t){
+      ctx.clearRect(0, 0, W, H);
+      pts.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        const a = .3 + Math.sin(t / 900 + p.tw) * .2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28);
+        ctx.fillStyle = `rgba(120,200,255,${a.toFixed(2)})`; ctx.fill();
+      });
+      /* 稀疏流星划过整个背景，增强纵深 */
+      if (t - lastF > 950 && fres.length < 4){
+        lastF = t;
+        const ang = (.35 + Math.random() * .35), sp = 3.4 + Math.random() * 2.6;
+        fres.push({ x: Math.random() * W * .9, y: -20, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, len: 60 + Math.random() * 80, life: 1 });
+      }
+      for (let i = fres.length - 1; i >= 0; i--){
+        const m = fres[i];
+        m.x += m.vx; m.y += m.vy; m.life -= .011;
+        if (m.life <= 0 || m.y > H + 40 || m.x > W + 60){ fres.splice(i, 1); continue; }
+        const tx = m.x - m.vx * m.len * .5, ty = m.y - m.vy * m.len * .5;
+        const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        g.addColorStop(0, `rgba(255,255,255,${(.8 * m.life).toFixed(2)})`);
+        g.addColorStop(.3, `rgba(120,200,255,${(.5 * m.life).toFixed(2)})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+      }
+      requestAnimationFrame(draw);
+    }
+    resize(); addEventListener("resize", resize); requestAnimationFrame(draw);
+  }
+  function initTopoFx(){
+    const cv = $("topoFx"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, dots = [], meteors = [], lastSpawn = 0, webPts = [], webLinks = [];
+    function resize(){
+      const r = cv.getBoundingClientRect();
+      W = cv.width = Math.max(1, Math.floor(r.width)); H = cv.height = Math.max(1, Math.floor(r.height));
+      const n = Math.min(140, Math.max(50, Math.floor(W * H / 3800)));
+      dots = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.3 + .35, a: Math.random() * .5 + .12,
+        c: Math.random() < .2 ? (Math.random() < .5 ? "255,92,245" : "155,108,255") : "120,200,255" }));
+      /* 星网：随机节点 + 最近邻连线，铺出星座/神经网络一样的纵深 */
+      const m = Math.max(30, Math.min(64, Math.floor(W * H / 6400)));
+      webPts = Array.from({ length: m }, () => ({ x: Math.random() * W, y: Math.random() * H,
+        c: Math.random() < .3 ? "255,92,245" : (Math.random() < .45 ? "160,110,255" : "90,225,255"),
+        r: Math.random() * 1.6 + .6, tw: Math.random() * 6.28 }));
+      webLinks = [];
+      webPts.forEach((p, i) => {
+        const near = webPts.map((q, j) => ({ j, d: (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) }))
+          .filter(o => o.j !== i).sort((a, b) => a.d - b.d).slice(0, 2);
+        near.forEach(o => { if (i < o.j) webLinks.push([i, o.j, Math.sqrt(o.d)]); });
+      });
+    }
+    function spawn(){
+      const ang = (16 + Math.random() * 26) * Math.PI / 180;
+      const sp = 2.2 + Math.random() * 3.6;
+      meteors.push({ x: Math.random() * W * 1.05 - W * .05, y: Math.random() * H * .5,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        len: 46 + Math.random() * 90, life: 1,
+        hue: Math.random() < .35 ? "#b06cff" : (Math.random() < .5 ? "#35e7ff" : "#ff5cf5") });
+    }
+    function draw(t){
+      ctx.clearRect(0, 0, W, H);
+      /* 星网连线 */
+      ctx.lineWidth = .8;
+      const lim = Math.max(W, H) * .55;
+      webLinks.forEach(([i, j, d]) => {
+        const a = (1 - Math.min(1, d / lim)) * .17;
+        if (a <= 0) return;
+        const p = webPts[i], q = webPts[j];
+        ctx.strokeStyle = `rgba(90,180,255,${a.toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      });
+      /* 星网节点（彩色 + 亮星光晕） */
+      webPts.forEach((p, i) => {
+        const tw = .55 + Math.sin(t / 1100 + p.tw) * .45;
+        if (p.r > 1.7){
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
+          g.addColorStop(0, `rgba(${p.c},.4)`); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 6, 0, 6.28); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28);
+        ctx.fillStyle = `rgba(${p.c},${(.55 + tw * .45).toFixed(2)})`; ctx.fill();
+      });
+      /* 点状星尘 */
+      dots.forEach((d, i) => {
+        const a = d.a * (.55 + Math.sin(t / 1300 + i) * .45);
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.28);
+        ctx.fillStyle = `rgba(${d.c},${a.toFixed(2)})`; ctx.fill();
+      });
+      /* 流星 */
+      if (t - lastSpawn > 180 && meteors.length < 9){ lastSpawn = t; spawn(); }
+      for (let i = meteors.length - 1; i >= 0; i--){
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.life -= .012;
+        if (m.life <= 0 || m.y > H + 40 || m.x > W + 60){ meteors.splice(i, 1); continue; }
+        const tx = m.x - m.vx * m.len * .5, ty = m.y - m.vy * m.len * .5;
+        const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        g.addColorStop(0, `rgba(255,255,255,${(.95 * m.life).toFixed(2)})`);
+        g.addColorStop(.25, m.hue);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = Math.max(0, m.life);
+        ctx.strokeStyle = g; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.beginPath(); ctx.arc(m.x, m.y, 1.7, 0, 6.28);
+        ctx.fillStyle = "#fff"; ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      requestAnimationFrame(draw);
+    }
+    resize(); addEventListener("resize", resize); requestAnimationFrame(draw);
+  }
+
+  /* 主题同步：URL ?theme= 或父窗口 postMessage */
+  (function syncTheme(){
+    const t = new URLSearchParams(location.search).get("theme");
+    if (t) document.documentElement.setAttribute("data-theme", t);
+    window.addEventListener("message", e => {
+      if (e.data && e.data.type === "hud-theme" && e.data.id) document.documentElement.setAttribute("data-theme", e.data.id);
+    });
+  })();
+
+  setInterval(() => { demoTick++; tick(); }, 520);
+  initStars(); initTopoFx(); poll();
+</script>
+</body>
+</html>
