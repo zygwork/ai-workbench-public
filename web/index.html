@@ -422,7 +422,7 @@ body[data-theme] .grid-tasks .tcard[data-open]:hover{box-shadow:0 0 0 1px var(--
       <div class="btn on" id="demo" title="演示动态 / 暂停">▶</div>
       <div class="btn" id="through" title="桌面底层 / 置顶悬浮（Ctrl+Alt+H）">👁</div>
       <div class="btn" id="mini" title="最小化到任务栏">—</div>
-      <div class="btn" id="max" title="最大化 / 还原">▣</div>
+      <div class="btn" id="max" title="铺满整个屏幕 / 还原">▣</div>
       <div class="btn" id="reset" title="归位右下角">⟲</div>
       <div class="btn close" id="close" title="关闭">×</div>
     </div>
@@ -537,7 +537,7 @@ function fxHtml(id){
 
 function fitCols(){
   const w=$('taskGrid').clientWidth||640;
-  const cols=Math.max(2,Math.min(4,Math.floor((w+10)/300)));
+  const cols=Math.max(2,Math.min(6,Math.floor((w+10)/260)));
   $('taskGrid').style.gridTemplateColumns='repeat('+cols+',1fr)';
 }
 addEventListener('resize',fitCols);

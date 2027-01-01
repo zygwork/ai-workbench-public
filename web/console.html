@@ -38,7 +38,8 @@
     overflow-x: hidden;
   }
   #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  .app { position: relative; z-index: 1; width: min(1760px, 96vw); margin: 0 auto; padding: 14px 0 26px; }
+  .app { position: relative; z-index: 1; width: 100%; max-width: none; margin: 0 auto; padding: 12px 18px 14px;
+    display: flex; flex-direction: column; min-height: 100vh; box-sizing: border-box; }
 
   /* ===== 顶部标题 ===== */
   .hdr { position: relative; display: flex; align-items: center; justify-content: center; height: 56px; margin-bottom: 8px; }
@@ -72,7 +73,7 @@
   .k-bar i { display: block; height: 100%; background: var(--c); box-shadow: 0 0 10px var(--c); border-radius: 0 3px 3px 0; transition: width .5s; }
 
   /* ===== 拓扑星图 ===== */
-  .topo { position: relative; height: 300px; margin-bottom: 12px; border: 1px solid rgba(64,210,255,.16); border-radius: 16px;
+  .topo { position: relative; height: auto; flex: 1 1 320px; min-height: 320px; margin-bottom: 10px; border: 1px solid rgba(64,210,255,.16); border-radius: 16px;
     overflow: hidden;
     background: radial-gradient(60% 85% at 50% 46%, rgba(28,86,160,.26), transparent 72%),
                 linear-gradient(180deg, rgba(4,12,24,.45), rgba(2,6,14,.82)); }
@@ -103,12 +104,13 @@
   .topo-sum { position: absolute; right: 14px; top: 10px; font-size: 10.5px; letter-spacing: 1px; color: var(--muted); z-index: 4; }
 
   /* ===== 任务流 ===== */
-  .sec-ttl { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #dff9ff; }
+  .sec-ttl { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #dff9ff; }
   .sec-ttl::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
   .sec-ttl small { font-weight: 400; font-size: 10.5px; letter-spacing: 1px; color: var(--muted); }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .app > .stream { flex: 0 0 auto; display: flex; flex-direction: column; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; grid-auto-rows: auto; }
   .cards > *, .kpis > * { min-width: 0; }
-  .tcard { position: relative; padding: 10px 12px 9px 14px; border: 1px solid rgba(64,210,255,.18); border-radius: 11px;
+  .tcard { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 7px 10px 6px 12px; border: 1px solid rgba(64,210,255,.18); border-radius: 10px;
     background: linear-gradient(150deg, rgba(15,38,68,.78), rgba(4,11,23,.92));
     box-shadow: inset 0 0 20px rgba(53,231,255,.03); transition: border-color .2s, box-shadow .25s; }
   .tcard::before { content: ""; position: absolute; left: 4px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px;
@@ -117,20 +119,20 @@
   .tcard.st-real { border-color: var(--real); box-shadow: 0 0 16px -5px var(--real), inset 0 0 22px rgba(255,182,74,.08); }
   .tcard.st-done { border-color: rgba(53,242,160,.3); }
   .tcard.st-error { border-color: rgba(255,92,122,.4); }
-  .t-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
-  .t-ico { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 10px;
+  .t-head { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--muted); margin-bottom: 2px; }
+  .t-ico { width: 15px; height: 15px; border-radius: 4px; display: grid; place-items: center; font-size: 9px;
     color: var(--st, var(--cyan)); border: 1px solid rgba(120,200,255,.3); background: rgba(53,231,255,.06); }
-  .t-pct { font-size: 12px; font-weight: 700; color: var(--st, var(--cyan)); font-variant-numeric: tabular-nums; }
-  .t-name { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: .3px; line-height: 1.35;
+  .t-pct { font-size: 10.5px; font-weight: 700; color: var(--st, var(--cyan)); font-variant-numeric: tabular-nums; }
+  .t-name { font-size: 12.5px; font-weight: 800; color: #fff; letter-spacing: .3px; line-height: 1.3;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .t-name small { font-weight: 400; font-size: 10.5px; color: var(--muted); margin-left: 5px; }
-  .t-lines { margin: 6px 0 7px; display: grid; gap: 2px; }
-  .t-line { font-size: 11px; color: #9fc4df; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-name small { font-weight: 400; font-size: 9.5px; color: var(--muted); margin-left: 4px; }
+  .t-lines { margin: 4px 0 5px; display: grid; gap: 1px; }
+  .t-line { font-size: 9.5px; color: #9fc4df; display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t-line i { width: 4px; height: 4px; border-radius: 50%; background: var(--st, var(--cyan)); opacity: .8; flex: none; }
   .t-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .t-state { font-size: 11px; color: var(--st, var(--muted)); }
+  .t-state { font-size: 9.5px; color: var(--st, var(--muted)); }
   .t-state b { font-weight: 700; }
-  .t-btn { border: 1px solid rgba(79,140,255,.5); border-radius: 6px; padding: 2px 9px; font-size: 10.5px; text-decoration: none;
+  .t-btn { border: 1px solid rgba(79,140,255,.5); border-radius: 5px; padding: 1px 7px; font-size: 9px; text-decoration: none;
     background: rgba(79,140,255,.2); color: #dceaff; }
   .t-btn:hover { box-shadow: 0 0 10px rgba(79,140,255,.45); }
 
@@ -221,7 +223,7 @@
     <div id="topoNodes"></div>
   </section>
 
-  <section>
+  <section class="stream">
     <h2 class="sec-ttl">自动化任务流 <small id="streamSub"></small></h2>
     <div class="cards" id="taskGrid"></div>
   </section>
@@ -550,15 +552,24 @@ const DEMO_TASKS=[{"id": "daily", "name": "每日数据中心日报", "cat": "�
     function resize(){
       const r = cv.getBoundingClientRect();
       W = cv.width = Math.max(1, Math.floor(r.width)); H = cv.height = Math.max(1, Math.floor(r.height));
-      const n = Math.min(140, Math.max(50, Math.floor(W * H / 3800)));
-      dots = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H,
-        r: Math.random() * 1.3 + .35, a: Math.random() * .5 + .12,
-        c: Math.random() < .2 ? (Math.random() < .5 ? "255,92,245" : "155,108,255") : "120,200,255" }));
-      /* 星网：随机节点 + 最近邻连线，铺出星座/神经网络一样的纵深 */
-      const m = Math.max(30, Math.min(64, Math.floor(W * H / 6400)));
-      webPts = Array.from({ length: m }, () => ({ x: Math.random() * W, y: Math.random() * H,
-        c: Math.random() < .3 ? "255,92,245" : (Math.random() < .45 ? "160,110,255" : "90,225,255"),
-        r: Math.random() * 1.6 + .6, tw: Math.random() * 6.28 }));
+      /* 繁星：上半区更多（pow 偏向顶部），数量随画布面积 */
+      const n = Math.min(980, Math.max(240, Math.floor(W * H / 420)));
+      dots = Array.from({ length: n }, () => ({
+        x: Math.random() * W,
+        y: Math.pow(Math.random(), 1.5) * H,
+        r: Math.random() * 1.35 + .22,
+        a: Math.random() * .55 + .18,
+        tw: Math.random() * 6.28, ts: .65 + Math.random() * 1.25,
+        vx: (Math.random() - .38) * .10, vy: (Math.random() - .5) * .05,
+        c: Math.random() < .3 ? (Math.random() < .5 ? "255,150,245" : "170,140,255")
+          : (Math.random() < .35 ? "150,230,255" : "190,225,255") }));
+      /* 星网：随机节点 + 最近邻连线 */
+      const m = Math.min(130, Math.max(52, Math.floor(W * H / 2400)));
+      webPts = Array.from({ length: m }, () => ({
+        x: Math.random() * W, y: Math.pow(Math.random(), 1.25) * H,
+        c: Math.random() < .3 ? "255,110,250" : (Math.random() < .45 ? "165,120,255" : "95,225,255"),
+        r: Math.random() * 1.7 + .55, tw: Math.random() * 6.28, ts: .55 + Math.random() * .9,
+        vx: (Math.random() - .4) * .03, vy: (Math.random() - .5) * .018 }));
       webLinks = [];
       webPts.forEach((p, i) => {
         const near = webPts.map((q, j) => ({ j, d: (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) }))
@@ -576,6 +587,12 @@ const DEMO_TASKS=[{"id": "daily", "name": "每日数据中心日报", "cat": "�
     }
     function draw(t){
       ctx.clearRect(0, 0, W, H);
+      /* 星网节点缓慢漂移（包裹边界） */
+      webPts.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -6) p.x = W + 6; else if (p.x > W + 6) p.x = -6;
+        if (p.y < -6) p.y = H + 6; else if (p.y > H + 6) p.y = -6;
+      });
       /* 星网连线 */
       ctx.lineWidth = .8;
       const lim = Math.max(W, H) * .55;
@@ -586,23 +603,61 @@ const DEMO_TASKS=[{"id": "daily", "name": "每日数据中心日报", "cat": "�
         ctx.strokeStyle = `rgba(90,180,255,${a.toFixed(3)})`;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
       });
-      /* 星网节点（彩色 + 亮星光晕） */
+      /* 星点：柔和呼吸 + 白色光晕（叠加混合） */
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
       webPts.forEach((p, i) => {
-        const tw = .55 + Math.sin(t / 1100 + p.tw) * .45;
-        if (p.r > 1.7){
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
-          g.addColorStop(0, `rgba(${p.c},.4)`); g.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 6, 0, 6.28); ctx.fill();
+        const raw = .5 + Math.sin(t / 560 * p.ts + p.tw) * .5;
+        const tw = Math.pow(raw, 1.35);
+        if (p.r > 1.55){
+          const gr = p.r * (5.6 + tw * 3.6);
+          const k = .38 + tw * .62;
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, gr);
+          g.addColorStop(0, `rgba(255,255,255,${(.96 * k).toFixed(2)})`);
+          g.addColorStop(.22, `rgba(235,245,255,${(.60 * k).toFixed(2)})`);
+          g.addColorStop(.5, `rgba(${p.c},${(.22 * k).toFixed(2)})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, gr, 0, 6.28); ctx.fill();
+          /* 峰值瞬间柔光绽放（无硬十字） */
+          if (tw > .82){
+            const fl = (tw - .82) / .18;
+            const bg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 11 * fl);
+            bg.addColorStop(0, `rgba(255,255,255,${(.5 * fl).toFixed(2)})`);
+            bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 11 * fl, 0, 6.28); ctx.fill();
+          }
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .62, 0, 6.28);
+          ctx.fillStyle = `rgba(255,255,255,${(.78 + tw * .22).toFixed(2)})`; ctx.fill();
         }
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28);
-        ctx.fillStyle = `rgba(${p.c},${(.55 + tw * .45).toFixed(2)})`; ctx.fill();
+        ctx.fillStyle = `rgba(255,255,255,${(.42 + tw * .58).toFixed(2)})`; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.4 + tw * .8), 0, 6.28);
+        ctx.fillStyle = `rgba(${p.c},${(.10 + tw * .30).toFixed(2)})`; ctx.fill();
       });
-      /* 点状星尘 */
       dots.forEach((d, i) => {
-        const a = d.a * (.55 + Math.sin(t / 1300 + i) * .45);
+        d.x += d.vx; d.y += d.vy;
+        if (d.x < 0) d.x += W; else if (d.x > W) d.x -= W;
+        if (d.y < 0) d.y += H; else if (d.y > H) d.y -= H;
+        const raw = .5 + Math.sin(t / 420 * d.ts + d.tw) * .5;
+        const tw = Math.pow(raw, 1.3);
+        const a = d.a * (.22 + tw * .92);
+        if (d.r > 1.15){
+          const gr = d.r * (5 + tw * 2.6);
+          const ga = Math.min(1, a * 1.35);
+          const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, gr);
+          g.addColorStop(0, `rgba(255,255,255,${ga.toFixed(2)})`);
+          g.addColorStop(.25, `rgba(240,248,255,${(ga * .55).toFixed(2)})`);
+          g.addColorStop(.55, `rgba(${d.c},${(ga * .2).toFixed(2)})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(d.x, d.y, gr, 0, 6.28); ctx.fill();
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r * .55, 0, 6.28);
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(1, ga * .9).toFixed(2)})`; ctx.fill();
+        }
         ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.28);
-        ctx.fillStyle = `rgba(${d.c},${a.toFixed(2)})`; ctx.fill();
+        ctx.fillStyle = `rgba(${d.c},${Math.min(1, a * 1.15).toFixed(2)})`; ctx.fill();
       });
+      ctx.restore();
       /* 流星 */
       if (t - lastSpawn > 180 && meteors.length < 9){ lastSpawn = t; spawn(); }
       for (let i = meteors.length - 1; i >= 0; i--){
